@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Float valve simulator</title>
+<meta name="description" content="A 3D simulation of a float-operated water valve. Fill the tank, open the tap, raise the pressure and see how the ball shuts the water off.">
+<meta property="og:title" content="Float valve simulator">
+<meta property="og:description" content="See in 3D how a floating ball shuts off the water in a tank.">
+<meta property="og:type" content="website">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+</defs></svg>
+<div id="app">
+<header id="top"><h1>Float valve</h1><div class="tabs views" role="group" aria-label="View"><button data-v="tank" aria-pressed="true">Whole tank</button><button data-v="valve" aria-pressed="false">Inside the valve</button><button data-v="ball" aria-pressed="false">Ball</button></div><button id="mode">More detail</button></header>
+<div id="stage"><canvas id="gl" tabindex="0" role="img" aria-label="3D water tank with a float valve. Drag to turn it, or use the arrow keys."></canvas><canvas id="flat" hidden></canvas><svg id="lead" aria-hidden="true"></svg><div id="tags"></div>
+<div id="legend" hidden>Pressure, kPa<canvas width="76" height="130" style="width:76px;height:130px"></canvas></div>
+<div id="zoom" class="e"><button id="zout" aria-label="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="zin" aria-label="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div></div>
+<aside id="panel" aria-label="Controls">
+<div id="now"><h2 id="st" role="status">Loading</h2><p id="sd"></p><dl class="facts"><div><dt>Water level</dt><dd id="rh"></dd></div><div><dt>Valve open</dt><dd id="rq"></dd></div></dl></div>
+<div id="tb" hidden><span id="tn"></span><b id="tt"></b><p id="tx2"></p><div class="seg"><button id="tk">Back</button><button id="tx" aria-pressed="true">Next</button></div><button id="te" class="wide">Stop the tour</button></div>
+<div class="tabs e nt" id="it" role="tablist"><button role="tab" data-i="run" aria-selected="true">Run</button><button role="tab" data-i="model" aria-selected="false">Parts</button></div>
+<div id="run" class="nt"><div><h3>Try this</h3><div id="presets"></div></div><div class="pars" id="c0"></div>
+<div class="e"><h3>Show on the model</h3><div class="shows"><button id="names" aria-pressed="true">Names</button><button id="vec" aria-pressed="false">Forces</button><button id="field" aria-pressed="false">Pressure</button></div></div>
+<button id="tour" class="s wide">Show me how it works</button></div>
+<div id="model" class="nt" hidden><div id="tree"></div><div id="prop"></div><button id="defaults" class="wide">Restore starting sizes</button></div>
+</aside>
+<section id="dock" class="e" aria-label="Results"><div id="dh"><div class="tabs" role="tablist" id="dt"><button role="tab" data-d="trend" aria-selected="true">Graphs</button><button role="tab" data-d="map" aria-selected="false">Shake map</button><button role="tab" data-d="law" aria-selected="false">Flow law</button></div>
+<div class="r"><button id="hold" title="Keep this run in grey behind the next one">Compare</button><button id="csv">Save data</button><button id="dopen">Theory</button></div></div>
+<div class="body" id="d-trend"></div>
+<div class="body" id="d-map" hidden><canvas class="big" id="mapc" role="img" aria-label="Map of shaking against water pressure and hinge friction"></canvas><div class="side"><p id="mapt"></p><p id="maph" style="font-weight:500"></p><button id="mapr">Run again</button></div></div>
+<div class="body" id="d-law" hidden><canvas class="big" id="law2" role="img" aria-label="Flow against how far the valve is open, for two flow laws"></canvas><div class="side"><p><b>Valve shape</b> uses the ring gap between plug and nozzle. <b>2015 paper</b> uses a curve fitted to lab tests on real float valves.</p><p>The dot is the valve now. Change the law in Parts, Valve.</p><p><a href="https://www.mdpi.com/2073-4441/7/9/4701">De Marchis et al., Water 2015</a></p></div></div></section>
+<footer id="bar"><button id="play"></button><button id="reset">Restart</button><button id="stepb" class="e" title="Move forward 5 ms">Step</button><div class="seg e" id="speed" role="group" aria-label="Speed"></div><input class="e" type="range" id="scrub" aria-label="Replay time" min="0" max="0" value="0" title="Drag to replay the run"><span id="clk" class="e"></span><span id="hint" class="s">Drag the tank to turn it</span></footer>
+</div>
+<div id="docs" hidden role="dialog" aria-label="Theory and checks"><header><h2>Theory and checks</h2><button id="dclose">Close</button></header>
+<section><h2>Model</h2><div class="cols">
+<div class="eq"><h3>Equations solved</h3>
+<p>dV/dt = Q<sub>in</sub> − Q<sub>out</sub> − Q<sub>over</sub><small>Tank volume. Depth h = V / A.</small></p>
+<p>Q<sub>in</sub> = C<sub>d</sub> A<sub>v</sub>(θ) √(2P<sub>v</sub>/ρ)<small>A<sub>v</sub> comes from the valve shape or the 2015 paper law.</small></p>
+<p>F<sub>b</sub> = ρ g πd²(3R − d)/3<small>Archimedes on the wet part of the ball, wet depth d.</small></p>
+<p>I dω/dt = τ<sub>b</sub> − τ<sub>g</sub> − τ<sub>p</sub> − cω + τ<sub>stop</sub><small>Buoyancy, weight, water pressure on the plug, damping, seat and lower stop.</small></p>
+<p>(ρℓ/A<sub>p</sub>) dQ<sub>p</sub>/dt = P<sub>s</sub> − P<sub>v</sub> − ΔP<sub>f</sub><small>Water in the supply hose has inertia and wall friction.</small></p>
+<p>C dP<sub>v</sub>/dt = Q<sub>p</sub> − Q<sub>in</sub><small>The hose stretches a little. This and the line above cause the shaking.</small></p></div>
+<div><h3>Assumptions</h3><ul><li>Sizes are examples until you enter yours. Overflow lip is 10 cm above the pivot. Drain hole is 10 mm.</li><li>Supply hose 1 m long, 12 mm bore, soft wall (effective stiffness 2.5 MPa).</li><li>C<sub>d</sub> = 0.62 for nozzle and drain.</li><li>One number c covers hinge friction and drag of water on the ball.</li><li>The ball drags along water equal to half of what it displaces when half sunk.</li><li>Pressure on the plug is P<sub>v</sub> times the nozzle area at every opening.</li><li>Seat and lower stop are stiff spring-dampers that only push.</li></ul></div>
+<div><h3>Limits</h3><ul><li>Not fitted to a real valve.</li><li>The physics uses a flat water surface. The ripples, splashes and light on the water are only for looks.</li><li>The valve body is drawn to suit the lever ratio. Real bodies differ.</li><li>The hose is one lump of water and one spring. It shows the pressure surge but not travelling water-hammer waves or sound.</li><li>Below 50 kg/m³ the flow equations use 50, so that zero density stays finite. Buoyancy uses the true value.</li><li>Shaking speed and strength depend strongly on hose length, stiffness and damping, so treat them as a trend.</li></ul></div>
+</div></section>
+<section id="ver"><h2>Solver checks</h2><p id="badge">Checks running</p><p class="soft">These run in your browser on the same code as the live model, against answers from hand formulas. The solver is RK4 with a fixed step of 0.5 ms. This run: <span id="s1"></span>, <span id="s2"></span>.</p><button id="again" style="margin-top:12px">Run checks again</button><ul id="vl"></ul></section></div>
+<script src="vendor/three.min.js"></script>
+<script src="js/kernel.js"></script>
+<script src="js/verify.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
