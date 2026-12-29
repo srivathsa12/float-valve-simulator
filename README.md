@@ -2,6 +2,8 @@
 
 A 3D simulation of a float-operated water valve, the part that stops a water tank from overflowing.
 
+**Live demo:** https://float-valve-simulator.vercel.app
+
 ![The simulator filling a tank](docs/simple.png)
 
 ## What it shows
